@@ -1,205 +1,37 @@
 <!DOCTYPE html>
-<html lang="en-us">
+<html lang="zh-CN">
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>洗衣机</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=1280, height=720, initial-scale=1" />
+    <title>自助洗衣房</title>
     <link rel="stylesheet" href="styles/index.css" />
 </head>
 
 <body onload="init()" onunload="unload()">
+    <div class="portal-page">
+        <div class="portal-header">
+            <h1 class="portal-title">自助洗衣房</h1>
+            <p id="summary" class="portal-summary">正在获取设备信息...</p>
+        </div>
 
-    <div id="code" class="code" style="position: absolute;left: 300px;top: 255px;width: 705px; height: 106px;">
-        <p></p>
-    </div>
-    <div id="enter" class="enter" style="position: absolute;left: 543px;top: 397px;width: 207px; height: 71px; ">
-        <img id="enterImg" src="images/index/enter.png">
-    </div>
-    <!--状态栏-->
-    <div id="statusTips" class="statusTips"
-        style="position: absolute;display:none;left: 300px;top: 500px;width: 680px; height: 106px;z-index:999;">
-        <p></p>
+        <div id="statusTips" class="portal-status portal-status--loading" role="status">
+            正在获取设备信息...
+        </div>
+
+        <div id="deviceList" class="device-list"></div>
+
+        <div class="portal-footer">
+            <span id="updatedAt" class="portal-updated"></span>
+            <span class="portal-help">按返回键退出</span>
+        </div>
     </div>
 
-    <!--选中-->
-    <div id="test" class="test" style="position: absolute;left: 250px;top: 500px;width: 720px;">
-    </div>
-    <div id="test1" class="test1" style="position: absolute;left: 250px;top: 570px;width: 720px;">
-    </div>
+    <script type="text/javascript" src="scripts/global.js"></script>
+    <script type="text/javascript" src="scripts/ajax.js"></script>
+    <script type="text/javascript" src="scripts/logger.js"></script>
+    <script type="text/javascript" src="scripts/washing.js"></script>
 </body>
-<script type="text/javascript" src="scripts/global.js"></script>
-<script type="text/javascript" src="scripts/ajax.js"></script>
-<script type="text/javascript" src="scripts/logger.js"></script>
-
-<script>
-
-    var basePath = "http://iptv.hengxsoft.com:7777/";
-    //var basePath = "http://10.171.255.233:8082/washing/";
-    var midPath = "docking/router";
-    var ajaxObjPostBind = null;
-    var deviceListBox = null;
-    var stbId = "";
-    var return_url;
-    var areaType = "input";
-    var area = ["input", "enter", "return"];
-    var arr = [];
-    var str;
-    var washingApiParams = "?v=1.0"
-        + "&method=api.washing.list"
-        + "&appkey=bend"
-        + "&format=json"
-        + "&tenantId=";
-    var tenantId = "1794554260795695022";
-    var washingUrl = "";
-    var page_url = window.location.href;
-    function keyBack() {
-        return_url = getUrlParam(window.location.search, "return_url");
-        go_back(return_url);
-
-    }
-
-    function changeUp() {
-        var pos = 0;
-        var width, height, left, top;
-
-        switch (areaType) {
-            case area[0]:
-
-                break;
-            case area[1]:
-                areaType = area[0];
-                clearEnterStyle();
-
-
-                break;
-        }
-    }
-
-    function changeDown() {
-        var pos = 0;
-        var width, height, left, top;
-        switch (areaType) {
-            case area[0]:
-                areaType = area[1];
-                setEnterStyle();
-
-                break;
-            case area[1]:
-                break;
-            case area[2]:
-                break;
-        }
-    }
-    function onSelect() {
-
-        switch (areaType) {
-            case area[0]:
-
-                break;
-            case area[1]:
-
-                //go("inputNum.html", null);
-                break;
-            case area[2]:
-                //go("index.html", null);
-
-                break;
-        }
-    }
-
-    function eventHandler(eventObj, type) {
-        var keyCode;
-        keyCode = eventObj.code;
-
-        switch (keyCode) {
-            case "KEY_NUMERIC":
-                inputCode(eventObj.args.value)
-                break;
-            case "KEY_UP":
-                changeUp();
-                break;
-            case "KEY_DOWN":
-                changeDown();
-                break;
-            case "KEY_LEFT":
-
-                changeLeft();
-                break;
-            case "KEY_RIGHT":
-
-                changeRight();
-                break;
-            case "KEY_SELECT":
-                onSelect();
-                break;
-            case "KEY_BACK":
-                outputCode();
-                //keyBack();
-                break;
-        }
-        return eventObj.args.type;
-    }
-
-
-    function interfaceAjaxPostGetList(data) {
-        console.log("interfaceAjaxPostGetList");
-        ajaxObjPostBind = new AjaxRequestJSON;
-        ajaxObjPostBind.method = "POST";
-        ajaxObjPostBind.url = data;
-        ajaxObjPostBind.content = "";
-        ajaxObjPostBind.contentType = "";
-        ajaxObjPostBind.callback = function (xmlObj) {
-            tvLogger("interfaceAjaxPostGetList");
-            var resp = xmlObj;
-            var respCode = resp.reasonCode;
-            var respData = resp.deviceList;
-            var respMsg = resp.reasonMessage;
-            console.log(respCode);
-            console.log(respMsg);
-            if (respCode == "0") {
-                $("statusTips").style.display = "block";
-                $("statusTips").getElementsByTagName('p')[0].innerText = "操作成功";
-                tvLogger("操作成功");
-                console.log(respMsg);
-                console.log(respData);
-                //go("device.html", page_url);
-                //keyBack();
-
-            } else if (respCode == "500") {
-                if (respMsg == "该设备已存在绑定终端") {
-                    $("statusTips").style.display = "block";
-                    $("statusTips").getElementsByTagName('p')[0].innerText = "该设备已存在绑定终端";
-                    tvLogger("该设备已存在绑定终端");
-                    console.log(respMsg);
-                    console.log(respData);
-                    //respData.data.total = 0;
-                }
-                else if (respMsg == "设备不存在") {
-                    $("statusTips").style.display = "block";
-                    $("statusTips").getElementsByTagName('p')[0].innerText = "设备不存在";
-                    tvLogger("设备不存在");
-                    console.log(respMsg);
-                    console.log(respData);
-                    //respData.data.total = 0;
-                }
-            }
-
-        }
-        ajaxObjPostBind.error = function (xmlObj) {
-            console.error(xmlObj.status);
-        }
-        ajaxObjPostBind.send();
-
-    }
-
-    function init() {
-        washingUrl = basePath + midPath + washingApiParams + tenantId;
-        interfaceAjaxPostGetList(washingUrl);
-    }
-
-    function unload() {
-    }
-</script>
 
 </html>
