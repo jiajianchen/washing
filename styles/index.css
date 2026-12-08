@@ -1,0 +1,66 @@
+* {
+  margin: 0px 0px;
+  padding: 0px 0px;
+}
+
+/* * {
+  margin: 0px 0px;
+  padding: 0px 0px;
+  border: none;
+  border-style: none;
+  background-repeat: no-repeat;
+  list-style-type: none;
+  box-sizing: border-box;
+  -moz-box-sizing: border-box;
+  -webkit-box-sizing: border-box;
+} */
+body {
+  height: 720px;
+  width: 1280px;
+  margin: 0 auto;
+  background-image: url(../images/index/bg.jpg);
+  background-repeat: no-repeat;
+  /*   background-size: cover */
+}
+.code {
+  border: none;
+  text-align: left;
+  font-size: 55px;
+  color: #2e2e2e;
+  line-height: 106px; /* 与高度相同 */  
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus {
+  position: absolute;
+  display: none;
+  left: 0px;
+  top: 0px;
+  width: 1px;
+  height: 1px;
+  border: 4px solid #F8480E;
+ }
+ .statusTips {
+  display: block;
+  position: absolute;
+  border: none;
+  text-align: center;
+  font-size: 30px;
+  color: #2e2e2e;
+  line-height: 30px;
+  /* font-weight: bolder; */
+  OVERFLOW: hidden;
+  text-overflow: clip;
+  word-wrap: break-word;
+}
+
+.statusTips p {
+  text-overflow: clip;
+}
