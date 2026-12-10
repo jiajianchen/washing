@@ -15,7 +15,8 @@
 
     // ==================== 接口与页面配置 ====================
     var API = {
-        BASE: "http://iptv.hengxsoft.com:7777/",
+        //BASE: "http://iptv.hengxsoft.com:7777/",
+        BASE: "http://10.171.255.233:8084/",
         PATH: "docking/router",
         VERSION: "1.0",
         METHOD: "api.washing.list",
