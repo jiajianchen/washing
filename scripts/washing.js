@@ -14,10 +14,23 @@
 (function (window) {
     "use strict";
 
-    // ==================== 接口与页面配置 ====================
+    // ==================== 运行配置 ====================
+    // 总环境开关：
+    // true  = 机顶盒正式环境：真实 IP + 真实接口数据
+    // false = 本地调试环境：调试域名配置 + 假数据
+    var APP_CONFIG = {
+        USE_DEVICE_MODE: true,
+
+        DEBUG_BASE: "http://iptv.hengxsoft.com:7777/",
+        DEVICE_BASE: "http://10.171.255.233:8084/",
+
+        MOCK_WASHER_COUNT: 5,
+        MOCK_DRYER_COUNT: 5,
+        MOCK_REMAINDERS: ["18分钟", "28分钟", "45分钟", "1小时05分钟"]
+    };
+
     var API = {
-        BASE: "http://iptv.hengxsoft.com:7777/",
-        //BASE: "http://10.171.255.233:8084/",
+        BASE: APP_CONFIG.USE_DEVICE_MODE ? APP_CONFIG.DEVICE_BASE : APP_CONFIG.DEBUG_BASE,
         PATH: "docking/router",
         VERSION: "1.0",
         METHOD: "api.washing.list",
@@ -25,20 +38,20 @@
         FORMAT: "json"
     };
 
-    // 后续只需修改上面的 VERSION / METHOD / APPKEY / FORMAT。
-    API.QUERY = "v=" + API.VERSION +
-        "&method=" + API.METHOD +
-        "&appkey=" + API.APPKEY +
-        "&format=" + API.FORMAT +
-        "&tenantId=";
-    API.URL_PREFIX = API.BASE + API.PATH + "?" + API.QUERY;
-
     var DEFAULT_TENANT_ID = "1794554260795695022";
     var REQUEST_METHOD = "POST";
     var REQUEST_CONTENT_TYPE = "application/x-www-form-urlencoded; charset=UTF-8";
     var ASSET_BASE = "images/index/";
     var REFRESH_SECONDS = 60;
     var REFRESH_TIME = REFRESH_SECONDS * 1000;
+
+    // 后续只需修改上面的 APP_CONFIG 和 API 参数。
+    API.QUERY = "v=" + API.VERSION +
+        "&method=" + API.METHOD +
+        "&appkey=" + API.APPKEY +
+        "&format=" + API.FORMAT +
+        "&tenantId=";
+    API.URL_PREFIX = API.BASE + API.PATH + "?" + API.QUERY;
 
     // 设备分组配置：修改标题、列数或新增类型时只改这里。
     var GROUPS = [
@@ -386,7 +399,89 @@
         }, REFRESH_TIME);
     }
 
-    // ==================== 请求与页面生命周期 ====================
+    // ==================== 请求、假数据与页面生命周期 ====================
+    function randomItem(items) {
+        return items[Math.floor(Math.random() * items.length)];
+    }
+
+    // 生成一条模拟设备数据，stateRoll: 0空闲、1运行、2维护。
+    function createMockDevice(typeCode, index, stateRoll) {
+        var isDryer = typeCode === "212";
+        var name = (index + 1) + "号" + (isDryer ? "烘干机" : "洗衣机");
+        var device = {
+            deviceId: "MOCK-" + typeCode + "-" + (index + 1),
+            name: name,
+            brand: 1,
+            modelNm: isDryer ? "DVH9" : "FHD1408SWP",
+            deviceType: typeCode
+        };
+
+        if (stateRoll === 0) {
+            device.status = 0;
+            device.remainder = null;
+            device.online = 1;
+            device.error = "ERROR_NO";
+        } else if (stateRoll === 1) {
+            device.status = 1;
+            device.remainder = randomItem(APP_CONFIG.MOCK_REMAINDERS);
+            device.online = 1;
+            device.error = "ERROR_NO";
+        } else if (Math.random() < 0.5) {
+            // 离线也归入维护，故意保留其他状态值用于验证优先级。
+            device.status = 1;
+            device.remainder = "28分钟";
+            device.online = 0;
+            device.error = "ERROR_NO";
+        } else {
+            // 故障也归入维护。
+            device.status = 2;
+            device.remainder = null;
+            device.online = 1;
+            device.error = "E01";
+        }
+        return device;
+    }
+
+    // 随机打散起始状态，保证每组 5 台都能覆盖空闲、运行、维护。
+    function createMockResponse() {
+        var list = [];
+        var washerOffset = Math.floor(Math.random() * 3);
+        var dryerOffset = Math.floor(Math.random() * 3);
+        var i;
+
+        for (i = 0; i < APP_CONFIG.MOCK_WASHER_COUNT; i++) {
+            list.push(createMockDevice("211", i, (i + washerOffset) % 3));
+        }
+        for (i = 0; i < APP_CONFIG.MOCK_DRYER_COUNT; i++) {
+            list.push(createMockDevice("212", i, (i + dryerOffset) % 3));
+        }
+
+        return {
+            reasonCode: 0,
+            reasonMessage: "mock",
+            deviceList: list
+        };
+    }
+
+    // 真实接口和模拟数据共用同一套响应处理、渲染和刷新逻辑。
+    function handleResponse(response) {
+        var devices;
+
+        requesting = false;
+        if (!pageVisible) {
+            return;
+        }
+
+        try {
+            devices = parseResponse(response);
+            renderPage(devices);
+            hasLoadedData = true;
+            scheduleRefresh();
+        } catch (e) {
+            showError(e.message);
+        }
+    }
+
     function loadDevices(firstLoad) {
         var tenantId;
         var request;
@@ -394,6 +489,18 @@
         if (!pageVisible || requesting) {
             return;
         }
+
+        if (!APP_CONFIG.USE_DEVICE_MODE) {
+            requesting = true;
+            if (firstLoad) {
+                showStatus(TEXT.MESSAGE.LOADING, "loading");
+            }
+            window.setTimeout(function () {
+                handleResponse(createMockResponse());
+            }, 150);
+            return;
+        }
+
         if (typeof window.AjaxRequestJSON !== "function") {
             showError(TEXT.MESSAGE.UNSUPPORTED);
             return;
@@ -410,25 +517,9 @@
         request.url = API.URL_PREFIX + encodeURIComponent(tenantId);
         request.content = "";
         request.contentType = REQUEST_CONTENT_TYPE;
-
         request.callback = function (response) {
-            var devices;
-
-            requesting = false;
-            if (!pageVisible) {
-                return;
-            }
-
-            try {
-                devices = parseResponse(response);
-                renderPage(devices);
-                hasLoadedData = true;
-                scheduleRefresh();
-            } catch (e) {
-                showError(e.message);
-            }
+            handleResponse(response);
         };
-
         request.error = function (xhr) {
             requesting = false;
             if (!pageVisible) {

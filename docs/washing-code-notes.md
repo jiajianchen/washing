@@ -50,7 +50,27 @@
 
 ## 接口配置
 
-- 接口地址：`http://iptv.hengxsoft.com:7777/docking/router`
+接口地址和数据来源由顶部同一个总环境开关 `APP_CONFIG.USE_DEVICE_MODE` 控制：
+
+```javascript
+var APP_CONFIG = {
+    // true  = 机顶盒正式环境：真实 IP + 真实接口数据
+    // false = 本地调试环境：调试域名配置 + 假数据
+    USE_DEVICE_MODE: false,
+
+    DEBUG_BASE: "http://iptv.hengxsoft.com:7777/",
+    DEVICE_BASE: "http://10.171.255.233:8084/",
+
+    MOCK_WASHER_COUNT: 5,
+    MOCK_DRYER_COUNT: 5,
+    MOCK_REMAINDERS: ["18分钟", "28分钟", "45分钟", "1小时05分钟"]
+};
+```
+
+- `USE_DEVICE_MODE: true`：机顶盒正式模式，固定使用真实 IP `http://10.171.255.233:8084/` 和真实接口数据。
+- `USE_DEVICE_MODE: false`：本地调试模式，使用本机假数据，不请求真实接口；`DEBUG_BASE` 保留为本地调试域名的配置位置。
+
+其他接口参数：
 - 请求方式：`POST`
 - 当前参数：`v=1.0&method=api.washing.list&appkey=bend&format=json&tenantId=<酒店站点ID>`
 - 默认 `tenantId`：`1794554260795695022`
@@ -293,6 +313,36 @@ var ASSETS = {
 
 设备总数不写死；接口返回多少台，就按实际数量统计和拆分。当前 `columns: 2` 表示每类固定拆成两列；接口返回数量不足时，空列仍保留为空白面板。后续如果布局调整，只改 `columns` 即可。
 
+### 假数据调试
+
+`scripts/washing.js` 顶部提供假数据开关：
+
+假数据由顶部总开关自动控制，不再单独设置第二个开关：
+
+```javascript
+USE_DEVICE_MODE: false, // false：本地假数据；true：机顶盒真实接口
+MOCK_WASHER_COUNT: 5,
+MOCK_DRYER_COUNT: 5,
+MOCK_REMAINDERS: ["18分钟", "28分钟", "45分钟", "1小时05分钟"]
+```
+
+使用方式：
+
+1. 本地调试：保持 `APP_CONFIG.USE_DEVICE_MODE` 为 `false`，刷新页面即生成假数据。
+2. 此时不会请求真实接口，页面直接生成 5 台洗衣机和 5 台烘干机。
+3. 每次进入页面以及每次 60 秒刷新都会重新随机生成状态，方便观察刷新效果。
+4. 每组设备都会包含空闲、运行、维护三种状态；其中维护包含离线和故障两种情况。
+5. 运行设备的剩余时间从 `APP_CONFIG.MOCK_REMAINDERS` 中随机取值。
+6. 部署到机顶盒前，把 `USE_DEVICE_MODE` 改为 `true`，页面会同时切到机顶盒真实 IP 和真实接口数据。
+
+假数据相关函数：
+
+| 函数 | 说明 |
+| --- | --- |
+| `randomItem(items)` | 从数组中随机取一个值 |
+| `createMockDevice(typeCode, index, stateRoll)` | 生成单台模拟设备 |
+| `createMockResponse()` | 生成 5 台洗衣机和 5 台烘干机的模拟响应 |
+| `handleResponse(response)` | 真实接口和假数据共用的响应处理入口 |
 ### 文字样式规范
 
 字体优先使用 `Noto Sans SC`，缺失时回退到 `Microsoft YaHei`、`SimHei`、`Arial`。
@@ -350,6 +400,7 @@ var ASSETS = {
 - 页面无 JavaScript 运行错误。
 - 面板、行、图标、标题、统计、名称和辅助说明坐标已按设计稿实测。
 - 页面总高度固定 720，面板和文字不溢出。
+- 假数据模式不调用真实接口，可生成 5 台洗衣机 + 5 台烘干机并覆盖三态。
 
 当前自动化测试为 17 项业务/切图断言全部通过，并完成 3+2 灵活数量测试、10 行坐标检查和字体参数检查。
 
