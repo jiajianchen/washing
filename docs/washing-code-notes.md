@@ -37,12 +37,12 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `index.html` | 页面结构、脚本引用、页面初始化入口 |
+| `washing.html` | 页面结构、脚本引用、页面初始化入口 |
 | `scripts/washing.js` | 洗衣房业务逻辑：请求、状态判断、渲染、错误处理、定时刷新 |
 | `scripts/ajax.js` | 老项目公共请求模板，保持原样，不做业务修改 |
 | `scripts/global.js` | 老项目公共工具和遥控器按键分发，保持原样 |
-| `styles/index.css` | 最终示意图样式、面板坐标、文字规范和切图布局 |
-| `images/index/` | 顶部背景、设备图标和状态胶囊切图 |
+| `styles/washing.css` | 最终示意图样式、面板坐标、文字规范和切图布局 |
+| `images/washing/` | 顶部背景、设备图标和状态胶囊切图 |
 
 页面只查询和展示设备状态，不控制设备，也不包含下单、支付等功能。
 
@@ -243,7 +243,7 @@ var APP_CONFIG = {
 ## 页面布局
 
 - 页面固定为 `1280 × 720`，整体不能出现滚动条。
-- 页面背景：`images/index/laundry-bg-with-panels.png`，尺寸 `1280 × 720`，包含顶部实景和 4 个蓝色面板底块。
+- 页面背景：`images/washing/laundry-bg-with-panels.png`，尺寸 `1280 × 720`，包含顶部实景和 4 个蓝色面板底块。
 - 面板内容层：`left=35px`、`top=452px`、宽 `1228px`、高 `251px`；每个面板宽 `291px`、高 `251px`、右间距 `16px`、左右内边距 `9px`。
 - 面板标题（洗衣机/烘干机）：`left=62px`、`top=468px`（第一个面板），宽约 `60px`、高 `29px`，`20px / 29px`。
 - 面板统计（空闲X台/共Y台）：`left=204px`、`top=470px`（第一个面板），宽 `98px`、高 `22px`，`15px / 22px`。
@@ -265,30 +265,30 @@ var APP_CONFIG = {
         <div class="laundry-panel__count">空闲2台/共5台</div>
     </div>
     <div class="device-row device-row--idle">
-        <img class="device-row__icon" src="images/index/washer-idle-maintenance.png" width="22" height="32" alt="">
-        <img class="device-badge" src="images/index/status-idle.png" width="76" height="24" alt="空闲中">
+        <img class="device-row__icon" src="images/washing/washer-idle-maintenance.png" width="22" height="32" alt="">
+        <img class="device-badge" src="images/washing/status-idle.png" width="76" height="24" alt="空闲中">
         <div class="device-row__name">1号洗衣机</div>
         <div class="device-row__detail">您可前往洗衣房使用</div>
     </div>
 </div>
 ```
 
-后续 UI 再调整时，主要修改 `renderPage()` 生成的 HTML 结构、`styles/index.css` 和切图映射；接口字段处理和状态判断保持不变。
+后续 UI 再调整时，主要修改 `renderPage()` 生成的 HTML 结构、`styles/washing.css` 和切图映射；接口字段处理和状态判断保持不变。
 
 ### 切图资源与映射
 
 | 英文文件 | 用途 |
 | --- | --- |
-| `images/index/laundry-bg-with-panels.png` | 整页背景，包含顶部实景和 4 个蓝色面板底块 |
-| `images/index/laundry-bg-empty.png` | 备用空白背景，当前页面未使用 |
-| `images/index/washer-idle-maintenance.png` | 洗衣机空闲/维护图标 |
-| `images/index/washer-running.png` | 洗衣机运行图标 |
-| `images/index/dryer-idle-maintenance.png` | 烘干机空闲/维护图标 |
-| `images/index/dryer-running.png` | 烘干机运行图标 |
-| `images/index/status-idle.png` | 空闲状态胶囊 |
-| `images/index/status-washer-running.png` | 洗衣中状态胶囊 |
-| `images/index/status-dryer-running.png` | 烘干中状态胶囊 |
-| `images/index/status-maintenance.png` | 维护中状态胶囊 |
+| `images/washing/laundry-bg-with-panels.png` | 整页背景，包含顶部实景和 4 个蓝色面板底块 |
+| `images/washing/laundry-bg-empty.png` | 备用空白背景，当前页面未使用 |
+| `images/washing/washer-idle-maintenance.png` | 洗衣机空闲/维护图标 |
+| `images/washing/washer-running.png` | 洗衣机运行图标 |
+| `images/washing/dryer-idle-maintenance.png` | 烘干机空闲/维护图标 |
+| `images/washing/dryer-running.png` | 烘干机运行图标 |
+| `images/washing/status-idle.png` | 空闲状态胶囊 |
+| `images/washing/status-washer-running.png` | 洗衣中状态胶囊 |
+| `images/washing/status-dryer-running.png` | 烘干中状态胶囊 |
+| `images/washing/status-maintenance.png` | 维护中状态胶囊 |
 
 图标和状态胶囊由 `washing.js` 的 `createDeviceRow()` 按设备类型和状态自动选择，资源前缀集中在 `ASSET_BASE`。
 

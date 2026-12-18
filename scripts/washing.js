@@ -41,7 +41,7 @@
     var DEFAULT_TENANT_ID = "1794554260795695022";
     var REQUEST_METHOD = "POST";
     var REQUEST_CONTENT_TYPE = "application/x-www-form-urlencoded; charset=UTF-8";
-    var ASSET_BASE = "images/index/";
+    var ASSET_BASE = "images/washing/";
     var REFRESH_SECONDS = 60;
     var REFRESH_TIME = REFRESH_SECONDS * 1000;
 
@@ -571,7 +571,7 @@
         return eventObj && eventObj.args ? eventObj.args.type : false;
     }
 
-    // 供 index.html 和 global.js 调用。
+    // 供 washing.html 和 global.js 调用。
     window.init = init;
     window.unload = unload;
     window.eventHandler = eventHandler;

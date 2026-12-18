@@ -22,7 +22,7 @@ body {
     width: 1280px;
     height: 720px;
     overflow: hidden;
-    background: #eef6fc url(../images/index/laundry-bg-with-panels.png) no-repeat 0 0;
+    background: #eef6fc url(../images/washing/laundry-bg-with-panels.png) no-repeat 0 0;
 }
 
 /* 加载、空数据、刷新失败等提示，正常展示时隐藏。 */
