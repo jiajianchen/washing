@@ -11,48 +11,41 @@ body {
 }
 
 body {
-    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
-    color: #183246;
-    background: #eaf2f6;
+    font-family: "Noto Sans SC", "Microsoft YaHei", "SimHei", Arial, sans-serif;
+    color: #24323d;
+    background: #eef6fc;
 }
 
+/* 页面背景已包含顶部实景图和下方 4 个蓝色面板底块。 */
 .portal-page {
+    position: relative;
     width: 1280px;
     height: 720px;
-    padding: 48px 70px 34px;
-    box-sizing: border-box;
+    overflow: hidden;
+    background: #eef6fc url(../images/index/laundry-bg-with-panels.png) no-repeat 0 0;
 }
 
-.portal-header {
-    min-height: 92px;
-}
-
-.portal-title {
-    font-size: 46px;
-    line-height: 58px;
-    font-weight: bold;
-    letter-spacing: 2px;
-}
-
-.portal-summary {
-    margin-top: 12px;
-    font-size: 22px;
-    line-height: 30px;
-    color: #4b6578;
-}
-
+/* 加载、空数据、刷新失败等提示，正常展示时隐藏。 */
 .portal-status {
     display: none;
-    margin: 12px 0 20px;
-    padding: 12px 18px;
-    border-radius: 6px;
+    position: absolute;
+    left: 300px;
+    top: 18px;
+    z-index: 20;
+    width: 680px;
+    padding: 10px 18px;
+    -webkit-border-radius: 8px;
+    border-radius: 8px;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
     font-size: 20px;
     line-height: 28px;
+    text-align: center;
 }
 
 .portal-status--loading {
     color: #23516f;
-    background: #dcecf5;
+    background: #e6f3fb;
 }
 
 .portal-status--empty {
@@ -70,143 +63,130 @@ body {
     background: #fde2e2;
 }
 
-.device-list {
-    width: 1140px;
-    height: 440px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    margin-top: 6px;
+/* 4 个面板的内容覆盖在背景图的面板底块上。 */
+.laundry-panels {
+    position: absolute;
+    left: 35px;
+    top: 452px;
+    width: 1228px;
+    height: 251px;
     font-size: 0;
 }
 
-.device-card {
+.laundry-panel {
     display: inline-block;
     vertical-align: top;
-    width: 218px;
-    min-height: 170px;
-    margin: 0 10px 18px 0;
-    padding: 16px;
-    border-left: 8px solid #a7b7c2;
-    border-radius: 8px;
-    background: #ffffff;
-    font-size: 18px;
+    width: 291px;
+    height: 251px;
+    margin-right: 16px;
+    padding: 0 9px;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    font-size: 16px;
+}
+
+.laundry-panel__header {
+    height: 48px;
+    color: #ffffff;
+}
+
+.laundry-panel__title {
+    float: left;
+    margin-top: 16px;
+    margin-left: 18px;
+    color: #ffffff;
+    font-size: 20px;
+    line-height: 29px;
+    font-weight: 600; /* SemiBold */
+    letter-spacing: 0;
+    text-align: left;
+}
+
+.laundry-panel__count {
+    float: right;
+    width: 98px;
+    height: 22px;
+    margin-top: 18px;
+    margin-right: 15px;
+    color: #ffffff;
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 500; /* Medium */
+    letter-spacing: 0;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.device-row {
+    position: relative;
+    width: 273px;
+    height: 56px;
+    margin-top: 7px;
+    -webkit-border-radius: 12px;
+    border-radius: 12px;
+    background: #ebebeb;
+    overflow: hidden;
+    -webkit-box-sizing: border-box;
     box-sizing: border-box;
 }
 
-.device-card__top {
-    min-height: 32px;
-}
-
-.device-card__name {
-    display: inline-block;
-    width: 110px;
-    overflow: hidden;
-    color: #183246;
-    font-size: 20px;
-    line-height: 30px;
-    font-weight: bold;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.device-card__state {
-    display: inline-block;
-    width: 62px;
-    float: right;
-    color: #637887;
-    font-size: 15px;
-    line-height: 30px;
-    text-align: right;
-}
-
-.device-card__meta,
-.device-card__id {
-    overflow: hidden;
-    color: #617787;
-    font-size: 14px;
-    line-height: 22px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.device-card__meta {
-    margin-top: 8px;
-}
-
-.device-card__status {
-    margin-top: 8px;
-    font-size: 18px;
-    line-height: 26px;
-    font-weight: bold;
-    color: #526a79;
-}
-
-.device-card--idle {
-    border-left-color: #2e9b5f;
-}
-
-.device-card--idle .device-card__state,
-.device-card--idle .device-card__status {
-    color: #21844e;
-}
-
-.device-card--running {
-    border-left-color: #2b78b7;
-}
-
-.device-card--running .device-card__state,
-.device-card--running .device-card__status {
-    color: #1f66a0;
-}
-
-.device-card--fault {
-    border-left-color: #c2572f;
-}
-
-.device-card--fault .device-card__state,
-.device-card--fault .device-card__status {
-    color: #a84420;
-}
-
-.device-card--offline {
-    border-left-color: #71818d;
-    background: #f7f8f9;
-}
-
-.device-card--offline .device-card__state,
-.device-card--offline .device-card__status {
-    color: #657581;
-}
-
-.device-card--unknown {
-    border-left-color: #a98a2d;
-}
-
-.device-card--unknown .device-card__state,
-.device-card--unknown .device-card__status {
-    color: #866d21;
-}
-
-.empty-state {
-    padding-top: 92px;
-    color: #617787;
-    font-size: 24px;
-    line-height: 40px;
-    text-align: center;
-}
-
-.portal-footer {
-    width: 1140px;
+/* 22×32 透明 PNG，位于行内 left=18、top=12，对应第一行页面坐标 left=62、top=519。 */
+.device-row__icon {
+    position: absolute;
+    left: 18px;
+    top: 12px;
+    display: block;
+    width: 22px;
     height: 32px;
-    color: #6a7f8d;
-    font-size: 18px;
-    line-height: 32px;
 }
 
-.portal-updated {
-    float: left;
+.device-badge {
+    position: absolute;
+    right: 8px;
+    top: 16px;
+    display: block;
+    width: 76px;
+    height: 24px;
 }
 
-.portal-help {
-    float: right;
+/* 名称：第一行页面坐标 left=93、top=514。 */
+.device-row__name {
+    position: absolute;
+    left: 49px;
+    top: 7px;
+    display: block;
+    max-width: 132px;
+    height: 22px;
+    overflow: hidden;
+    color: #17222c;
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 500; /* Medium */
+    letter-spacing: 0;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 说明：第一行页面坐标 left=93、top=539。 */
+.device-row__detail {
+    position: absolute;
+    left: 49px;
+    top: 32px;
+    display: block;
+    max-width: 132px;
+    height: 14px;
+    overflow: hidden;
+    color: #3f4d58;
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 400; /* Regular */
+    letter-spacing: 0;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.device-row--running .device-row__detail {
+    color: #e51f1f;
 }

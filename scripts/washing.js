@@ -2,21 +2,22 @@
  * 客房电视 - 自助洗衣房
  *
  * 接口依据：洗衣机设备状态查询接口文档(1).docx
- * 运行环境：ES5 + 模板原有 AjaxRequestJSON，兼容老机顶盒浏览器
+ * 接口保持不变；页面展示按最终示意图调整为三态：
+ * 空闲、运行、维护（故障和离线归入维护）。
  *
- * 主流程：
- * init -> loadDevices -> parseResponse -> renderPage -> scheduleRefresh
+ * 运行环境：ES5 + 模板原有 AjaxRequestJSON，兼容老机顶盒浏览器。
+ * 切图状态：实际切图已接入，资源名统一为英文。
  *
  * 维护提醒：
- * 修改接口、状态判断、错误处理或刷新逻辑时，同步更新 docs/washing-code-notes.md。
+ * 修改接口、状态判断、布局或渲染逻辑时，同步更新 docs/washing-code-notes.md。
  */
 (function (window) {
     "use strict";
 
     // ==================== 接口与页面配置 ====================
     var API = {
-        //BASE: "http://iptv.hengxsoft.com:7777/",
-        BASE: "http://10.171.255.233:8084/",
+        BASE: "http://iptv.hengxsoft.com:7777/",
+        //BASE: "http://10.171.255.233:8084/",
         PATH: "docking/router",
         VERSION: "1.0",
         METHOD: "api.washing.list",
@@ -35,26 +36,58 @@
     var DEFAULT_TENANT_ID = "1794554260795695022";
     var REQUEST_METHOD = "POST";
     var REQUEST_CONTENT_TYPE = "application/x-www-form-urlencoded; charset=UTF-8";
+    var ASSET_BASE = "images/index/";
     var REFRESH_SECONDS = 60;
     var REFRESH_TIME = REFRESH_SECONDS * 1000;
-    var SCROLL_STEP = 188; // 一行卡片高度，用于遥控器上下键滚动
+
+    // 设备分组配置：修改标题、列数或新增类型时只改这里。
+    var GROUPS = [
+        { code: "211", title: "洗衣机", columns: 2 },
+        { code: "212", title: "烘干机", columns: 2 }
+    ];
+
+    // 切图映射：按设备类型和状态选择图标、状态胶囊。
+    var ASSETS = {
+        "211": {
+            icon: {
+                idle: "washer-idle-maintenance.png",
+                running: "washer-running.png",
+                maintenance: "washer-idle-maintenance.png"
+            },
+            badge: {
+                idle: "status-idle.png",
+                running: "status-washer-running.png",
+                maintenance: "status-maintenance.png"
+            }
+        },
+        "212": {
+            icon: {
+                idle: "dryer-idle-maintenance.png",
+                running: "dryer-running.png",
+                maintenance: "dryer-idle-maintenance.png"
+            },
+            badge: {
+                idle: "status-idle.png",
+                running: "status-dryer-running.png",
+                maintenance: "status-maintenance.png"
+            }
+        }
+    };
 
     // 固定展示文案集中维护，页面逻辑只引用变量。
     var TEXT = {
-        DEVICE_TYPE: {
-            "211": "洗衣机",
-            "212": "烘干机"
+        RUNNING_LABEL: {
+            "211": "洗衣中",
+            "212": "烘干中"
         },
         BRAND: {
             "0": "品牌未知",
             "1": "LG"
         },
         STATUS: {
-            idle: { label: "空闲", detail: "可使用" },
-            running: { label: "运行中", detail: "计时中" },
-            fault: { label: "故障", detail: "待检修" },
-            offline: { label: "离线", detail: "暂不可用" },
-            unknown: { label: "状态未知", detail: "请稍后重试" }
+            idle: { label: "空闲中", detail: "您可前往洗衣房使用" },
+            running: { label: "运行中", detail: "运行计时中" },
+            maintenance: { label: "维护中", detail: "设备维护中，暂不可用" }
         },
         BUSINESS_ERROR: {
             "23": "设备服务配置异常，请联系酒店服务台",
@@ -76,9 +109,9 @@
         }
     };
 
-    var timer = null;         // 刷新定时器
-    var requesting = false;   // 是否有请求正在进行
-    var pageVisible = false;  // 页面是否仍在显示
+    var timer = null;          // 刷新定时器
+    var requesting = false;    // 是否有请求正在进行
+    var pageVisible = false;   // 页面是否仍在显示
     var hasLoadedData = false; // 是否成功加载过数据
 
     // ==================== 通用工具 ====================
@@ -114,44 +147,20 @@
         element.innerHTML = escapeHtml(message || "");
     }
 
-    // 显示最近一次成功获取数据的时间。
-    function showTime() {
-        var element = byId("updatedAt");
-        var date;
-        var hour;
-        var minute;
-        var second;
-
-        if (!element) {
-            return;
-        }
-
-        date = new Date();
-        hour = date.getHours();
-        minute = date.getMinutes();
-        second = date.getSeconds();
-        element.innerHTML = "更新于 " +
-            (hour < 10 ? "0" : "") + hour + ":" +
-            (minute < 10 ? "0" : "") + minute + ":" +
-            (second < 10 ? "0" : "") + second;
-    }
-
     // ==================== 接口数据转换 ====================
-    // 状态优先级：离线 > 故障 > 运行中 > 空闲 > 未知。
+    // 页面只显示三种状态：空闲、运行、维护。
+    // 离线、故障、未知状态统一归入维护。
     function getDeviceState(device) {
         var online = asText(device.online);
         var statusText = asText(device.status);
         var status = statusText === "" ? null : Number(statusText);
         var error = asText(device.error).toUpperCase();
 
-        if (online === "0") {
-            return "offline";
-        }
         if (online !== "1") {
-            return "unknown";
+            return "maintenance";
         }
         if (status === 2 || (error && error !== "ERROR_NO")) {
-            return "fault";
+            return "maintenance";
         }
         if (status === 1) {
             return "running";
@@ -159,38 +168,39 @@
         if (status === 0) {
             return "idle";
         }
-        return "unknown";
+        return "maintenance";
     }
 
     // 将单个接口设备转换为页面展示对象。
     function normalizeDevice(device) {
+        var typeCode = asText(device.deviceType);
         var state = getDeviceState(device);
-        var stateInfo = TEXT.STATUS[state];
-        var typeValue = asText(device.deviceType);
-        var brandValue = asText(device.brand);
         var deviceId = asText(device.deviceId);
         var remainder = asText(device.remainder);
+        var brandValue = asText(device.brand);
+        var stateLabel = TEXT.STATUS[state].label;
+        var detail = TEXT.STATUS[state].detail;
         var brand;
-        var detail = stateInfo.detail;
 
-        if (brandValue === "") {
-            brand = "品牌未知";
-        } else {
-            brand = TEXT.BRAND[brandValue] || "品牌" + brandValue;
+        if (!ASSETS[typeCode]) {
+            typeCode = "";
         }
 
+        // 品牌继续保留在设备对象中，当前 HTML 暂不展示。
+        brand = brandValue ? (TEXT.BRAND[brandValue] || "品牌" + brandValue) : "品牌未知";
+
         if (state === "running") {
-            detail = remainder ? "剩余 " + remainder : "计时中";
+            stateLabel = TEXT.RUNNING_LABEL[typeCode] || "运行中";
+            detail = remainder ? "剩余运行 " + remainder : "运行计时中";
         }
 
         return {
             id: deviceId,
             name: asText(device.name) || deviceId || "未命名设备",
-            type: TEXT.DEVICE_TYPE[typeValue] || "设备",
+            typeCode: typeCode,
             brand: brand,
-            model: asText(device.modelNm),
             state: state,
-            stateLabel: stateInfo.label,
+            stateLabel: stateLabel,
             detail: detail
         };
     }
@@ -231,52 +241,99 @@
     }
 
     // ==================== 页面渲染 ====================
-    // 根据标准化设备数组生成卡片、汇总和空态。
+    // 生成单台设备行。
+    function createDeviceRow(device) {
+        var asset = ASSETS[device.typeCode] || ASSETS["211"];
+        var iconFile = asset.icon[device.state];
+        var badgeFile = asset.badge[device.state];
+
+        return '<div class="device-row device-row--' + device.state + '" ' +
+            'data-device-id="' + escapeHtml(device.id) + '">' +
+            '<img class="device-row__icon" src="' + ASSET_BASE + iconFile + '" ' +
+            'width="22" height="32" alt="" />' +
+            '<img class="device-badge" src="' + ASSET_BASE + badgeFile + '" ' +
+            'width="76" height="24" alt="' + escapeHtml(device.stateLabel) + '" />' +
+            '<div class="device-row__name">' + escapeHtml(device.name) + '</div>' +
+            '<div class="device-row__detail">' + escapeHtml(device.detail) + '</div>' +
+            '</div>';
+    }
+
+    // 生成一个设备列表面板。
+    function createLaundryPanel(title, items, idleCount, total) {
+        var rows = "";
+        var i;
+
+        for (i = 0; i < items.length; i++) {
+            rows += createDeviceRow(items[i]);
+        }
+
+        return '<div class="laundry-panel">' +
+            '<div class="laundry-panel__header">' +
+            '<div class="laundry-panel__title">' + escapeHtml(title) + '</div>' +
+            '<div class="laundry-panel__count">空闲' + idleCount + '台/共' + total + '台</div>' +
+            '</div>' +
+            rows +
+            '</div>';
+    }
+
+    // 按实际设备数量拆分到多个面板，数量为 5 时自然拆成 3 + 2。
+    function splitColumns(items, columns) {
+        var result = [];
+        var size = Math.ceil(items.length / columns);
+        var i;
+
+        for (i = 0; i < columns; i++) {
+            result.push(items.slice(i * size, i * size + size));
+        }
+        return result;
+    }
+
+    // 按配置中的设备类型分组并生成面板。
     function renderPage(devices) {
-        var count = { idle: 0, running: 0, fault: 0, offline: 0, unknown: 0 };
+        var groups = {};
         var html = "";
         var i;
-        var device;
-        var meta;
-        var summary;
-        var listElement = byId("deviceList");
+        var j;
+        var groupConfig;
+        var items;
+        var idleCount;
+        var columns;
+
+        for (i = 0; i < GROUPS.length; i++) {
+            groups[GROUPS[i].code] = [];
+        }
 
         for (i = 0; i < devices.length; i++) {
-            device = devices[i];
-            count[device.state] += 1;
+            if (groups[devices[i].typeCode]) {
+                groups[devices[i].typeCode].push(devices[i]);
+            }
+        }
 
-            meta = device.type + " · " + device.brand;
-            if (device.model) {
-                meta += " · " + device.model;
+        for (i = 0; i < GROUPS.length; i++) {
+            groupConfig = GROUPS[i];
+            items = groups[groupConfig.code];
+            idleCount = 0;
+
+            for (j = 0; j < items.length; j++) {
+                if (items[j].state === "idle") {
+                    idleCount += 1;
+                }
             }
 
-            html += '<div class="device-card device-card--' + device.state + '" ' +
-                'data-state="' + device.state + '">' +
-                '<div class="device-card__top">' +
-                '<div class="device-card__name">' + escapeHtml(device.name) + '</div>' +
-                '<div class="device-card__state">' + device.stateLabel + '</div>' +
-                '</div>' +
-                '<div class="device-card__meta">' + escapeHtml(meta) + '</div>' +
-                '<div class="device-card__id">设备编号：' +
-                escapeHtml(device.id || "未知") + '</div>' +
-                '<div class="device-card__status">' + escapeHtml(device.detail) + '</div>' +
-                '</div>';
+            columns = splitColumns(items, groupConfig.columns);
+            for (j = 0; j < columns.length; j++) {
+                html += createLaundryPanel(
+                    groupConfig.title,
+                    columns[j],
+                    idleCount,
+                    items.length
+                );
+            }
         }
 
-        if (listElement) {
-            listElement.innerHTML = html || '<div class="empty-state">' +
-                escapeHtml(TEXT.MESSAGE.EMPTY) + '</div>';
+        if (byId("deviceList")) {
+            byId("deviceList").innerHTML = html;
         }
-
-        summary = "共 " + devices.length + " 台设备" +
-            " · 空闲 " + count.idle + " 台" +
-            " · 运行中 " + count.running + " 台" +
-            " · 故障 " + count.fault + " 台" +
-            " · 离线 " + count.offline + " 台";
-        if (count.unknown > 0) {
-            summary += " · 状态未知 " + count.unknown + " 台";
-        }
-        byId("summary").innerHTML = summary;
 
         if (devices.length === 0) {
             showStatus(TEXT.MESSAGE.EMPTY, "empty");
@@ -308,8 +365,6 @@
             showStatus(TEXT.MESSAGE.REFRESH_ERROR, "warning");
         } else {
             byId("deviceList").innerHTML = "";
-            byId("summary").innerHTML = "设备数据暂不可用";
-            byId("updatedAt").innerHTML = "";
             showStatus(message, "error");
         }
         scheduleRefresh();
@@ -368,7 +423,6 @@
                 devices = parseResponse(response);
                 renderPage(devices);
                 hasLoadedData = true;
-                showTime();
                 scheduleRefresh();
             } catch (e) {
                 showError(e.message);
@@ -412,25 +466,8 @@
         }
     }
 
-    // 上下键滚动设备列表，保证设备超过两排时仍可查看。
-    function scrollDeviceList(direction) {
-        var list = byId("deviceList");
-        if (!list) {
-            return;
-        }
-        list.scrollTop += direction * SCROLL_STEP;
-    }
-
-    // 遥控器按键处理。
+    // 遥控器返回键。
     function eventHandler(eventObj) {
-        if (eventObj && eventObj.code === "KEY_UP") {
-            scrollDeviceList(-1);
-            return true;
-        }
-        if (eventObj && eventObj.code === "KEY_DOWN") {
-            scrollDeviceList(1);
-            return true;
-        }
         if (eventObj && eventObj.code === "KEY_BACK") {
             var returnUrl = window.getUrlParam(window.location.search, "return_url");
             if (typeof window.go_back === "function") {
