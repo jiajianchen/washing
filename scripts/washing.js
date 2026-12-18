@@ -566,9 +566,9 @@
             } else {
                 window.history.back();
             }
-            return true;
+            return 0;
         }
-        return eventObj && eventObj.args ? eventObj.args.type : false;
+        return 2;
     }
 
     // 供 washing.html 和 global.js 调用。

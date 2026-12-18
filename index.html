@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>酒店电视首页</title>
+    <script type="text/javascript" src="scripts/global.js"></script>
+    <style type="text/css">
+        * {
+            position: absolute;
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        html,
+        body {
+            width: 1280px;
+            height: 720px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        #homeBg {
+            left: 0;
+            top: 0;
+            width: 1280px;
+            height: 720px;
+        }
+
+        .menu-item {
+            display: block;
+            z-index: 10;
+        }
+
+        #videoFocus {
+            left: 314px;
+            top: 161px;
+            width: 874px;
+            height: 481px;
+            display: none;
+            z-index: 20;
+        }
+    </style>
+</head>
+
+<body onload="init()" onunload="onUnload()">
+    <img id="homeBg" src="images/index/home-bg.png" alt="" />
+    <img id="videoFocus" src="images/index/video-focus.png" alt="" />
+
+    <script type="text/javascript">
+        // 宣传视频媒资ID，直接交给机顶盒 MediaPlayer 播放。
+        var VIDEO_MEDIA_ID = "OTHEOMZ0000005455307";
+        var page_url = window.location.href;
+
+        // 从返回地址读取 dataPos，恢复上次选中的栏目。
+        function initParams() {
+            var params = getUrlParam(page_url, "dataPos");
+            var dataPos;
+            if (params != "") {
+                dataPos = parseInt(params.split(",")[0], 10);
+                if (!isNaN(dataPos) && dataPos >= 0 && dataPos < MENU.length) {
+                    currentIndex = dataPos;
+                }
+            }
+        }
+
+        // 左侧菜单：链接待补充，link 填写相对或绝对地址即可。
+        var MENU = [
+            { name: "看电视", normal: "images/index/normal/tv.png", selected: "images/index/selected/tv.png", left: 25, top: 136, selectedTop: 124, link: "" },
+            { name: "互动点播", normal: "images/index/normal/vod.png", selected: "images/index/selected/vod.png", left: 28, top: 209, selectedTop: 194, link: "" },
+            { name: "手机投屏", normal: "images/index/normal/screen-cast.png", selected: "images/index/selected/screen-cast.png", left: 28, top: 287, selectedTop: 264, link: "" },
+            { name: "自助洗衣", normal: "images/index/normal/laundry.png", selected: "images/index/selected/laundry.png", left: 28, top: 351, selectedTop: 334, link: "washing.html" },
+            { name: "餐饮服务", normal: "images/index/normal/dining.png", selected: "images/index/selected/dining.png", left: 29, top: 415, selectedTop: 404, link: "" },
+            { name: "客房推荐", normal: "images/index/normal/room-recommend.png", selected: "images/index/selected/room-recommend.png", left: 29, top: 491, selectedTop: 474, link: "" },
+            { name: "休闲娱乐", normal: "images/index/normal/leisure.png", selected: "images/index/selected/leisure.png", left: 28, top: 560, selectedTop: 544, link: "" },
+            { name: "精酿啤酒", normal: "images/index/normal/craft-beer.png", selected: "images/index/selected/craft-beer.png", left: 33, top: 622, selectedTop: 614, link: "" }
+        ];
+
+        var currentIndex = 0;
+        var focusArea = "menu"; // menu：左侧菜单，video：视频框
+        var menuImages = [];
+        var player = null;
+
+        function eventHandler(eventObj) {
+            switch (eventObj.code) {
+                case "KEY_UP":
+                    if (focusArea == "video") {
+                        focusArea = "menu";
+                    } else if (currentIndex > 0) {
+                        currentIndex--;
+                    }
+                    updateFocus();
+                    break;
+                case "KEY_DOWN":
+                    if (focusArea == "video") {
+                        focusArea = "menu";
+                    } else if (currentIndex < MENU.length - 1) {
+                        currentIndex++;
+                    }
+                    updateFocus();
+                    break;
+                case "KEY_LEFT":
+                    if (focusArea == "video") {
+                        focusArea = "menu";
+                        updateFocus();
+                    }
+                    break;
+                case "KEY_RIGHT":
+                    if (focusArea == "menu") {
+                        focusArea = "video";
+                        updateFocus();
+                    }
+                    break;
+                case "KEY_SELECT":
+                    doSelect();
+                    break;
+                case "KEY_BACK":
+                case "KEY_EXIT":
+                    break;
+                default:
+                    return 2;
+            }
+            return 0;
+        }
+
+        // 刷新左侧 8 项菜单的选中/未选中状态，以及视频框选中框。
+        function updateFocus() {
+            var i;
+            var item;
+            var img;
+            var selected;
+
+            for (i = 0; i < MENU.length; i++) {
+                item = MENU[i];
+                img = menuImages[i];
+                selected = (focusArea == "menu" && i == currentIndex);
+                img.src = selected ? item.selected : item.normal;
+                img.style.left = (selected ? 0 : item.left) + "px";
+                img.style.top = (selected ? item.selectedTop : item.top) + "px";
+            }
+            document.getElementById("videoFocus").style.display = (focusArea == "video") ? "block" : "none";
+        }
+
+        function doSelect() {
+            var link;
+            var returnUrl;
+            if (focusArea != "menu") return;
+            link = MENU[currentIndex].link;
+            if (link != "") {
+                returnUrl = changeURLParameter(page_url, "dataPos", currentIndex);
+                if (window.history && window.history.replaceState) {
+                    try {
+                        window.history.replaceState(null, "", returnUrl);
+                    } catch (e) {}
+                }
+                go(link, returnUrl);
+            }
+        }
+
+        // 机顶盒宣传视频：轮播播放，媒资ID通过 mediaURL 传入。
+        function initVideo() {
+            if (typeof MediaPlayer == "undefined") return;
+
+            player = new MediaPlayer();
+            player.setSingleMedia(JSON.stringify([{ "mediaURL": VIDEO_MEDIA_ID }]));
+            MediaPlayer.onPrepared = function () {
+                player.setVideoDisplayArea(314, 161, 874, 481);
+            };
+            MediaPlayer.onCompletion = function () {
+                player.playFromStart();
+            };
+            MediaPlayer.onError = function () {};
+            player.playFromStart();
+        }
+
+        function init() {
+            var i;
+            var img;
+
+            for (i = 0; i < MENU.length; i++) {
+                img = document.createElement("img");
+                img.id = "menu" + i;
+                img.className = "menu-item";
+                img.alt = MENU[i].name;
+                document.body.appendChild(img);
+                menuImages.push(img);
+            }
+
+            initParams();
+            updateFocus();
+            initVideo();
+        }
+
+        function onUnload() {
+            if (player != null) player.stop();
+        }
+    </script>
+</body>
+
+</html>
